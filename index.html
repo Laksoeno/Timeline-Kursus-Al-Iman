@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agenda kegiatan</title>
-<meta name="claude:search" content="Aplikasi catatan kegiatan bergaya Notion untuk mengatur deadline dan menyimpan materi pendukung. Setiap kegiatan punya halaman sendiri berisi status, tanggal deadline, prioritas, keterangan, checklist, tautan dan file lampiran. Tampilan daftar per tenggat, papan status (kanban) dan kalender bulanan, dengan pencarian. Disebut juga task manager, to-do list, planner atau tracker deadline.">
+<title>Timeline Kursus al-Iman</title>
+<link rel="icon" href="icon.png">
+<meta name="claude:search" content="Timeline kegiatan sebuah lembaga kursus, bergaya Notion, untuk mengatur deadline dan menyimpan materi pendukung. Setiap kegiatan punya halaman sendiri berisi status, tanggal deadline, prioritas, keterangan, checklist, tautan dan file lampiran. Tampilan daftar per tenggat, papan status (kanban) dan kalender bulanan, dengan pencarian. Disebut juga task manager, to-do list, planner atau tracker deadline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#101113,#ecedef);--mute:light-dark(#62656b,#9a9da3);--line:light-dark(#d3d5d9,#2d3034);--soft:light-dark(#f4f5f6,#232529);--acc:#ff4f00;--accs:light-dark(#fff0e8,#3a2014);--red:light-dark(#d1242f,#ff6b6b);--ok:light-dark(#1a7f37,#4ac26b)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ef,#16130f);--card:light-dark(#fff,#211c16);--ink:light-dark(#22170b,#f1ebe3);--mute:light-dark(#6e6253,#a99c8c);--line:light-dark(#e3dbcf,#3a3128);--soft:light-dark(#faf6f0,#2a231b);--acc:light-dark(#d26e00,#f7931e);--accs:light-dark(#fff3e3,#3a2810);--brown:#7c490f;--orange:#f7931e;--red:light-dark(#d1242f,#ff6b6b);--ok:light-dark(#1a7f37,#4ac26b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
@@ -16,18 +17,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 a{color:inherit}
-header{background:#101113;color:#ecedef}
+header{background:#fff;color:#2b1a06}
+.logo{display:block;height:clamp(44px,8vw,64px);width:auto}
+.band{background:var(--orange);color:#3a2205}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px;padding-block:28px 20px}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:500;margin:0;flex:1 1 260px}
-h1 small{display:block;font-size:15px;color:#9a9da3;font-weight:400;margin-top:8px;line-height:1.4}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:600;margin:14px 0 0;color:var(--brown)}
+.hl{flex:1 1 300px}
+h1 small{display:block;font-size:15px;color:#6b5236;font-weight:400;margin-top:8px;line-height:1.4}
 .btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri{background:var(--brown);border-color:var(--brown);color:#fff}
 .btn.ghost{background:transparent}
-.gauge{display:flex;flex-wrap:wrap;gap:8px 2px;min-height:46px;align-items:stretch;margin-bottom:18px}
-.gauge div{display:flex;flex-direction:column;justify-content:flex-end;padding:0 10px;border-left:2px solid #3a3d42;color:#9a9da3;font-size:13px;line-height:1.2}
-.gauge b{font-size:24px;font-weight:500;color:#ecedef}
-.gauge .hot{border-color:var(--acc)}.gauge .hot b{color:var(--acc)}
+.gauge{display:flex;flex-wrap:wrap;gap:8px 2px;min-height:46px;align-items:stretch;padding-block:12px}
+.gauge div{display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px 0 10px;border-left:2px solid rgb(58 34 5/.35);color:#3a2205;font-size:13px;line-height:1.2}
+.gauge b{font-size:26px;font-weight:600;color:#2b1a06}
+.gauge .hot{border-color:#fff;background:rgb(255 255 255/.25);border-radius:0 6px 6px 0}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px}
 .tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
 .tabs button{min-height:38px;padding:0 14px;border:0;background:none;border-radius:7px;color:var(--mute);font-weight:500}
@@ -70,7 +74,7 @@ main{padding-bottom:60px}
 .cg .d{background:var(--card);min-height:96px;padding:4px 5px;font-size:12px}
 .cg .d.out{opacity:.45}
 .cg .d .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px}
-.cg .d.today .n{background:var(--acc);color:#fff}
+.cg .d.today .n{background:var(--orange);color:#2b1a06}
 .ev{display:block;width:100%;text-align:start;border:0;border-left:3px solid var(--acc);background:var(--accs);border-radius:4px;padding:2px 5px;margin-top:3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev.dn2{border-color:var(--ok);background:var(--soft);text-decoration:line-through;color:var(--mute)}
 @media(max-width:600px){.cg .d{min-height:64px}.ev{font-size:0;height:6px;padding:0;margin-top:2px}}
@@ -113,19 +117,20 @@ h4 span{font-size:13px;font-weight:400;color:var(--mute)}
 .drop.over{border-color:var(--acc);color:var(--acc)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#101113;color:#ecedef;padding:10px 12px 10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-size:14px;max-width:calc(100% - 32px)}
 .toast.on{display:flex}
-.toast button{background:none;border:0;color:var(--acc);font-weight:600;min-height:36px}
+.toast button{background:none;border:0;color:var(--orange);font-weight:600;min-height:36px}
 .hide{display:none!important}
+@media(max-width:600px){.gauge div{flex:1 1 40%}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap">
   <div class="top">
-   <h1>Agenda kegiatan<small id="sub">Deadline dan materi pendukung untuk setiap kegiatan, di satu tempat.</small></h1>
+   <div class="hl"><img class="logo" src="logo.png" alt="Kursus Al-Iman, Lembaga Pendidikan Islam"><h1>Timeline Kursus al-Iman<small id="sub">Deadline dan materi pendukung setiap kegiatan kursus, di satu tempat.</small></h1></div>
    <button class="btn pri" id="new">+ Kegiatan baru</button>
   </div>
-  <div class="gauge" id="gauge"></div>
  </div>
+ <div class="band"><div class="wrap"><div class="gauge" id="gauge"></div></div></div>
 </header>
 <div class="wrap">
  <div class="bar">
