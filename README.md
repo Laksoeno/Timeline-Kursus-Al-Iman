@@ -2,7 +2,7 @@
 
 Timeline kegiatan bergaya Notion untuk mencatat **deadline** dan **materi pendukung** setiap kegiatan Kursus al-Iman.
 
-- **Tanpa login:** link aplikasi web Google Apps Script dari Google Sheet Anda (data di Google Sheets) — lihat [PANDUAN-SETUP.md](PANDUAN-SETUP.md)
+- **Tanpa login:** https://laksoeno.github.io/Timeline-Kursus-Al-Iman/ (data di Google Sheets lewat Apps Script — lihat [PANDUAN-SETUP.md](PANDUAN-SETUP.md))
 - **Versi claude.ai** (perlu login Claude, data terpisah): https://claude.ai/artifact/2Ho44EsPmv3Wht6RrYS3YH
 
 Fitur: tampilan daftar per tenggat, papan status (kanban), kalender bulanan; halaman detail per kegiatan
