@@ -2,7 +2,7 @@
 
 Timeline kegiatan bergaya Notion untuk mencatat **deadline** dan **materi pendukung** setiap kegiatan Kursus al-Iman.
 
-- **Tanpa login:** https://laksoeno.github.io/Timeline-Kursus-Al-Iman/ (data di Google Sheets — lihat [PANDUAN-SETUP.md](PANDUAN-SETUP.md))
+- **Tanpa login:** link aplikasi web Google Apps Script dari Google Sheet Anda (data di Google Sheets) — lihat [PANDUAN-SETUP.md](PANDUAN-SETUP.md)
 - **Versi claude.ai** (perlu login Claude, data terpisah): https://claude.ai/artifact/2Ho44EsPmv3Wht6RrYS3YH
 
 Fitur: tampilan daftar per tenggat, papan status (kanban), kalender bulanan; halaman detail per kegiatan
@@ -11,7 +11,7 @@ Fitur: tampilan daftar per tenggat, papan status (kanban), kalender bulanan; hal
 ## Isi repositori
 - `index.html` — seluruh aplikasi.
 - `config.js` — alamat Web App Google Apps Script (`window.SHEETS_URL`). Jika kosong, data disimpan di browser saja.
-- `apps-script/Code.gs` — kode server untuk Google Sheets (ditempel di Apps Script).
+- `apps-script/Code.gs` — satu file untuk ditempel di Apps Script: menyimpan data ke Sheet dan menampilkan aplikasinya. Dibuat dari `apps-script/server.gs` + `index.html` oleh `tools/build-apps-script.py`.
 - `logo.png`, `icon.png` — logo Kursus Al-Iman.
 
 Penyimpanan dipilih otomatis: Google Sheets bila `SHEETS_URL` terisi; penyimpanan Claude (`db`, `assets`) bila dibuka sebagai artifact claude.ai; selain itu `localStorage`.
