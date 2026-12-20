@@ -172,13 +172,14 @@ h4 span{font-size:13px;font-weight:400;color:var(--mute)}
   <h4>Materi pendukung <span id="pmc"></span></h4>
   <div class="mat" id="pmat"></div>
   <form class="add" id="lkf"><input id="lkurl" type="text" inputmode="url" autocapitalize="off" placeholder="https://tautan materi (Drive, YouTube, jurnal…)" aria-label="Tautan"><input id="lkname" placeholder="Nama (opsional)" aria-label="Nama tautan"><button class="btn">Tambah tautan</button></form>
-  <label class="drop" id="drop" for="fin">Seret file ke sini atau <u>pilih file</u> (PDF, gambar, dokumen teks, maks. 32 MB)<input id="fin" type="file" multiple class="hide"></label>
+  <label class="drop" id="drop" for="fin">Seret file ke sini atau <u>pilih file</u> (PDF, gambar, dokumen teks, maks. 15 MB)<input id="fin" type="file" multiple class="hide"></label>
   <p class="note" id="upnote"></p>
  </div>
 </aside>
 <datalist id="cats"></datalist>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tbtn">Urungkan</button></div>
 
+<script src="config.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -217,10 +218,13 @@ async function flush(id){
   try{await col.doc(id).set(data);flash()}catch(e){$('saved').textContent='Gagal menyimpan: '+(e.message||e);}
   busy[id]=0;if(pend[id])flush(id);
 }
+const gone={};
 async function remove(id){
   delete items[id];
   if(local){saveLocal();return}
+  gone[id]=1;
   try{await col.doc(id).delete()}catch(e){toast('Gagal menghapus: '+(e.message||e))}
+  delete gone[id];
 }
 function flash(){$('saved').textContent='Tersimpan'}
 
@@ -319,9 +323,9 @@ function fillLists(){
   if(!$('plist').contains(foc))$('plist').innerHTML=ck.map((c,i)=>`<div class="ci ${c.d?'dn':''}"><button class="chk ${c.d?'on':''}" data-ck="${i}" aria-label="Centang"></button><input type="text" value="${esc(c.t)}" data-ct="${i}" aria-label="Langkah"><button class="x" data-cx="${i}" aria-label="Hapus langkah">×</button></div>`).join('');
   const L=(it.links||[]).map((l,i)=>{const u=safeUrl(l.url);let host='';try{host=new URL(l.url).hostname.replace(/^www\./,'')}catch{}
     return `<div class="mi"><div class="ic">LINK</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l.name||host||l.url)}</a>`:`<span>${esc(l.name||l.url)}</span>`}<small>${esc(host||l.url)}</small></div><button class="x" data-lx="${i}" aria-label="Hapus tautan">×</button></div>`});
-  const F=(it.files||[]).map((f,i)=>{const u='/_blob/'+encodeURIComponent(f.id),img=/^image\//.test(f.type||'')&&!/svg/.test(f.type);
+  const F=(it.files||[]).map((f,i)=>{const u=f.url&&safeUrl(f.url)?f.url:'/_blob/'+encodeURIComponent(f.id),img=/^image\//.test(f.type||'')&&!/svg/.test(f.type);
     const ext=(f.name.split('.').pop()||'FILE').slice(0,4).toUpperCase();
-    return `<div class="mi"><div class="ic">${img?`<img src="${esc(u)}" alt="">`:esc(ext)}</div><div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.name)}</a><small>${esc(size(f.size))}</small></div><button class="x" data-fx="${i}" aria-label="Hapus file">×</button></div>`});
+    return `<div class="mi"><div class="ic">${img?`<img src="${esc(f.thumb&&safeUrl(f.thumb)?f.thumb:u)}" alt="">`:esc(ext)}</div><div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.name)}</a><small>${esc(size(f.size))}</small></div><button class="x" data-fx="${i}" aria-label="Hapus file">×</button></div>`});
   $('pmat').innerHTML=L.concat(F).join('')||'<p class="note">Belum ada materi. Tambahkan tautan atau unggah file di bawah.</p>';
   $('pmc').textContent=matCount(it)?matCount(it)+' item':'';
 }
@@ -347,7 +351,7 @@ async function upload(files){
   const id=openId;
   for(const f of files){
     $('upnote').textContent='Mengunggah '+f.name+'…';
-    try{const r=await assets.upload(f);const it=items[id];if(!it)return;it.files=[...(it.files||[]),{id:r.id,name:f.name,type:r.contentType||f.type,size:r.sizeBytes||f.size}];save(id,1);render();$('upnote').textContent=''}
+    try{const r=await assets.upload(f);const it=items[id];if(!it)return;it.files=[...(it.files||[]),{id:r.id,name:f.name,type:r.contentType||f.type,size:r.sizeBytes||f.size,...(r.url?{url:r.url,thumb:r.thumb}:{})}];save(id,1);render();$('upnote').textContent=''}
     catch(e){$('upnote').textContent=(e&&e.message)||'Gagal mengunggah '+f.name}
   }
 }
@@ -400,7 +404,8 @@ function setNote(t){$('note').textContent=t}
 function start(d){
   if(d&&d.view)view=d.view;
   render();
-  if(!window.claude?.use){goLocal();return}
+  if(SURL){startSheets(d);return}
+  if(!window.claude?.use){goLocal(/github\.io$/.test(location.hostname)?'Belum terhubung ke Google Sheets (lihat panduan PANDUAN-SETUP.md). Sementara data disimpan di browser ini saja.':'');return}
   const tm=setTimeout(()=>{if(!db)goLocal('Penyimpanan online tidak merespons; sementara data disimpan di browser ini saja.')},10000);
   (async()=>{
     try{
@@ -422,6 +427,37 @@ function start(d){
     try{assets=await window.claude.use('assets')}catch{assets=null}
     if(!assets)$('upnote').textContent='Unggah file tersedia untuk pemilik dan Editor. Selain itu, tambahkan tautan materi.';
   })();
+}
+/* ---------- Google Sheets (lewat Google Apps Script) ---------- */
+const SURL=typeof window.SHEETS_URL==='string'&&/^https:\/\/script\.google(usercontent)?\.com\//.test(window.SHEETS_URL)?window.SHEETS_URL:'';
+async function post(b){
+  const r=await fetch(SURL,{method:'POST',body:JSON.stringify(b)});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Gagal');return j;
+}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(f)});
+function startSheets(d){
+  col={doc:id=>({set:data=>post({action:'save',item:{...data,id}}),delete:()=>post({action:'delete',id})})};
+  assets={upload:async f=>{
+    if(f.size>15e6)throw new Error(f.name+' terlalu besar (maks. 15 MB). Simpan di Google Drive lalu tambahkan tautannya.');
+    const j=await post({action:'upload',name:f.name,type:f.type||'application/octet-stream',data:await b64(f)});
+    return{id:j.id,url:j.url,thumb:'https://drive.google.com/thumbnail?id='+encodeURIComponent(j.id)+'&sz=w200',contentType:f.type,sizeBytes:f.size}}};
+  let first=true,fails=0;
+  async function pull(){
+    if(Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length)return;
+    try{
+      const r=await fetch(SURL+'?action=list&t='+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.error||'Gagal');
+      if(Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length)return;
+      const next={};for(const it of j.items||[])if(it&&it.id)next[it.id]=it;
+      items=next;fails=0;
+      setNote('Tersimpan online di Google Sheets. Siapa pun yang punya link ini bisa melihat dan mengubah kegiatan.');
+      render();
+      if(first&&d&&d.openId&&items[d.openId])openPanel(d.openId);
+      first=false;
+    }catch(e){fails++;setNote(first?'Gagal memuat data dari Google Sheets ('+(e.message||e)+'). Mencoba lagi…':'Koneksi terputus, mencoba lagi…')}
+  }
+  pull();
+  setInterval(()=>{if(document.visibilityState==='visible')pull()},15000);
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
 }
 function goLocal(msg){
   if(col)return;local=true;items=loadLocal();setNote(msg||'Data disimpan di browser ini saja.');render();

@@ -1,14 +1,17 @@
 # Timeline Kursus al-Iman
 
-Aplikasi: https://claude.ai/artifact/2Ho44EsPmv3Wht6RrYS3YH (alamat pendek: https://laksoeno.github.io/Timeline-Kursus-Al-Iman/)
+Timeline kegiatan bergaya Notion untuk mencatat **deadline** dan **materi pendukung** setiap kegiatan Kursus al-Iman.
 
-Timeline kegiatan bergaya Notion untuk mencatat **deadline** dan **materi pendukung** setiap kegiatan.
+- **Tanpa login:** https://laksoeno.github.io/Timeline-Kursus-Al-Iman/ (data di Google Sheets — lihat [PANDUAN-SETUP.md](PANDUAN-SETUP.md))
+- **Versi claude.ai** (perlu login Claude, data terpisah): https://claude.ai/artifact/2Ho44EsPmv3Wht6RrYS3YH
 
-- Tampilan daftar (dikelompokkan per tenggat), papan status (kanban), dan kalender bulanan
-- Halaman detail per kegiatan: status, deadline + jam, prioritas, kategori, tempat/PIC, keterangan, checklist
-- Materi pendukung: tautan dan file lampiran
-- Pencarian, filter kategori, tombol urungkan
+Fitur: tampilan daftar per tenggat, papan status (kanban), kalender bulanan; halaman detail per kegiatan
+(status, deadline + jam, prioritas, kategori, tempat/PIC, keterangan, checklist, tautan, file); pencarian; urungkan.
 
-Seluruh aplikasi ada di satu file, `index.html`. Saat dibuka sebagai artifact di claude.ai, data disimpan online (kapabilitas `db`) dan file diunggah lewat kapabilitas `assets`. Jika dibuka langsung di browser, data disimpan di `localStorage` browser tersebut.
+## Isi repositori
+- `index.html` — seluruh aplikasi.
+- `config.js` — alamat Web App Google Apps Script (`window.SHEETS_URL`). Jika kosong, data disimpan di browser saja.
+- `apps-script/Code.gs` — kode server untuk Google Sheets (ditempel di Apps Script).
+- `logo.png`, `icon.png` — logo Kursus Al-Iman.
 
-`logo.png` dan `icon.png` adalah logo Kursus Al-Iman. Folder `docs/` berisi halaman GitHub Pages yang meneruskan pengunjung ke aplikasi.
+Penyimpanan dipilih otomatis: Google Sheets bila `SHEETS_URL` terisi; penyimpanan Claude (`db`, `assets`) bila dibuka sebagai artifact claude.ai; selain itu `localStorage`.
