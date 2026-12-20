@@ -50,6 +50,15 @@ function doGet(e) {
       .addMetaTag('viewport', 'width=device-width, initial-scale=1')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
+  return out_(apiList());
+}
+
+function doPost(e) {
+  return out_(apiPost(e && e.postData ? e.postData.contents : ''));
+}
+
+/** Dipanggil lewat fetch (dari GitHub Pages) atau google.script.run (dari halaman Apps Script). */
+function apiList() {
   try {
     const sh = sheet_();
     const last = sh.getLastRow();
@@ -60,21 +69,21 @@ function doGet(e) {
         try { items.push(JSON.parse(r[8])); } catch (e) {}
       });
     }
-    return out_({ ok: true, items: items });
+    return { ok: true, items: items };
   } catch (e) {
-    return out_({ ok: false, error: String(e && e.message || e) });
+    return { ok: false, error: String(e && e.message || e) };
   }
 }
 
-function doPost(e) {
+function apiPost(body) {
   try {
-    const b = JSON.parse(e.postData.contents);
+    const b = JSON.parse(body);
 
     if (b.action === 'upload') {
       const blob = Utilities.newBlob(Utilities.base64Decode(b.data), b.type || 'application/octet-stream', b.name || 'file');
       const file = folder_().createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      return out_({ ok: true, id: file.getId(), url: file.getUrl() });
+      return { ok: true, id: file.getId(), url: file.getUrl() };
     }
 
     const lock = LockService.getScriptLock();
@@ -90,18 +99,18 @@ function doPost(e) {
         const row = [id, it.title || '', it.due || '', it.time || '', STATUS[it.status] || '', it.cat || '', it.place || '', new Date(), json];
         const r = rowOf_(sh, id);
         if (r > 0) sh.getRange(r, 1, 1, 9).setValues([row]); else sh.appendRow(row);
-        return out_({ ok: true });
+        return { ok: true };
       }
       if (b.action === 'delete') {
         const r = rowOf_(sh, String(b.id || ''));
         if (r > 0) sh.deleteRow(r);
-        return out_({ ok: true });
+        return { ok: true };
       }
       throw new Error('Perintah tidak dikenal');
     } finally {
       lock.releaseLock();
     }
   } catch (err) {
-    return out_({ ok: false, error: String(err && err.message || err) });
+    return { ok: false, error: String(err && err.message || err) };
   }
 }
