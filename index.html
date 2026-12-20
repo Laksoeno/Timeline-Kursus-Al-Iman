@@ -410,9 +410,9 @@ function start(d){
       col=db.collection('kegiatan');
       col.onSnapshot(s=>{
         clearTimeout(tm);
-        const next={};for(const doc of s.docs){next[doc.id]={...doc.data(),id:doc.id}}
+        const next={};for(const doc of s.docs){next[doc.id]={...JSON.parse(JSON.stringify(doc.data())),id:doc.id}}
         // keep local unsaved edits
-        for(const id in pend)if(items[id])next[id]=items[id];
+        for(const id in items)if(pend[id]||busy[id])next[id]=items[id];
         if(openId&&items[openId]&&!next[openId]&&!s.metadata?.fromCache){/* deleted elsewhere */}
         items=next;setNote(Object.keys(items).length?'Tersimpan online — bisa dibuka dari HP atau laptop mana pun lewat link ini.':'Tersimpan online — bisa dibuka dari perangkat mana pun lewat link ini.');
         render();
