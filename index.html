@@ -454,9 +454,12 @@ function setNote(t){$('note').textContent=t}
 
 /* ---------- boot ---------- */
 function start(d){
-  if(d&&d.view)view=d.view;
+  d=d||{};
+  try{const r=JSON.parse(sessionStorage.getItem('tl-restore')||'null');sessionStorage.removeItem('tl-restore');
+    if(r&&Date.now()-r.t<60000){d={...d,...r};if(r.y)addEventListener('load',()=>scrollTo(0,r.y))}}catch{}
+  if(d.view)view=d.view;
   render();
-  if(SURL){startSheets(d);return}
+  if(SURL){startSheets(d);if(!GS&&/^https?:/.test(location.protocol))autoUpdate();return}
   if(!window.claude?.use){goLocal(/github\.io$/.test(location.hostname)?'Belum terhubung ke Google Sheets (lihat panduan PANDUAN-SETUP.md). Sementara data disimpan di browser ini saja.':'');return}
   const tm=setTimeout(()=>{if(!db)goLocal('Penyimpanan online tidak merespons; sementara data disimpan di browser ini saja.')},10000);
   (async()=>{
@@ -504,15 +507,38 @@ function startSheets(d){
       if(Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length)return;
       const next={};for(const it of j.items||[])if(it&&it.id)next[it.id]=it;
       items=next;fails=0;
-      setNote('Tersimpan online di Google Sheets. Siapa pun yang punya link ini bisa melihat dan mengubah kegiatan.');
+      const now=new Date();setNote('Tersimpan online di Google Sheets dan diperbarui otomatis (terakhir '+pad(now.getHours())+'.'+pad(now.getMinutes())+'.'+pad(now.getSeconds())+'). Siapa pun yang punya link ini bisa melihat dan mengubah kegiatan.');
       render();
       if(first&&d&&d.openId&&items[d.openId])openPanel(d.openId);
       first=false;
     }catch(e){fails++;setNote(first?'Gagal memuat data dari Google Sheets ('+(e.message||e)+'). Mencoba lagi…':'Koneksi terputus, mencoba lagi…')}
   }
   pull();
-  setInterval(()=>{if(document.visibilityState==='visible')pull()},15000);
+  setInterval(()=>{if(document.visibilityState==='visible')pull()},8000);
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+}
+/* ---------- muat ulang otomatis saat aplikasi diperbarui ---------- */
+function autoUpdate(){
+  let base=null,ready=false;
+  const sum=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
+  const busyNow=()=>Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length||
+    (document.visibilityState==='visible'&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''));
+  async function check(){
+    try{
+      const [a,b]=await Promise.all(['','config.js'].map(f=>fetch(f+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'')));
+      const h=sum(a)+':'+sum(b);
+      if(base===null)base=h;else if(h!==base)ready=true;
+    }catch{}
+  }
+  function tryReload(){
+    if(!ready||busyNow())return;
+    try{sessionStorage.setItem('tl-restore',JSON.stringify({t:Date.now(),view,openId,y:scrollY}))}catch{}
+    location.reload();
+  }
+  check();
+  setInterval(()=>{if(document.visibilityState==='visible')check()},60000);
+  setInterval(tryReload,3000);
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
 }
 function goLocal(msg){
   if(col)return;local=true;items=loadLocal();setNote(msg||'Data disimpan di browser ini saja.');render();
