@@ -361,7 +361,7 @@ function fillLists(){
   if(!$('pcls').contains(document.activeElement)){
     const ls=lists(it);
     $('pcls').innerHTML=ls.map((l,L)=>{const dn=l.items.filter(c=>c.d).length;
-      return `<section class="cl"><h4 class="ckh">Checklist${ls.length>1?' '+(L+1):''} <input data-l="${L}" data-ln="1" value="${esc(l.n)}" placeholder="Deskripsi checklist (opsional)" aria-label="Deskripsi checklist ${L+1}"><span>${l.items.length?dn+' dari '+l.items.length+' selesai':''}</span><button class="cpy" data-l="${L}" data-lcp="1" title="Salin deskripsi dan isi checklist ini sebagai teks">Salin</button>${L?`<button class="x" data-l="${L}" data-lrm="1" aria-label="Hapus checklist ${L+1}" title="Hapus checklist ini">×</button>`:''}</h4>
+      return `<section class="cl"><h4 class="ckh">Checklist${ls.length>1?' '+(L+1):''} <input data-l="${L}" data-ln="1" value="${esc(l.n)}" placeholder="Deskripsi checklist (opsional)" aria-label="Deskripsi checklist ${L+1}"><span>${l.items.length?dn+' dari '+l.items.length+' selesai':''}</span><button class="cpy" data-l="${L}" data-lcp="1" title="Salin deskripsi dan isi checklist ini sebagai teks">Salin</button><button class="cpy" data-l="${L}" data-ldup="1" title="Buat salinan checklist ini tepat di bawahnya">Gandakan</button>${L?`<button class="x" data-l="${L}" data-lrm="1" aria-label="Hapus checklist ${L+1}" title="Hapus checklist ini">×</button>`:''}</h4>
       ${l.items.map((c,i)=>`<div class="ci ${c.d?'dn':''}"><button class="chk ${c.d?'on':''}" data-l="${L}" data-ck="${i}" aria-label="Centang"></button><input type="text" value="${esc(c.t)}" data-l="${L}" data-ct="${i}" aria-label="Langkah"><button class="x" data-l="${L}" data-cx="${i}" aria-label="Hapus langkah">×</button><textarea rows="1" data-l="${L}" data-cn="${i}" placeholder="+ Tambah deskripsi" aria-label="Deskripsi langkah">${esc(c.n||'')}</textarea></div>`).join('')}
       <form class="add" data-l="${L}"><input placeholder="Tambah langkah atau persiapan" aria-label="Langkah baru checklist ${L+1}"><button class="btn">Tambah</button></form></section>`}).join('');
     $('pcls').querySelectorAll('textarea').forEach(fit);
@@ -385,6 +385,10 @@ $('pcls').addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=
   const it=items[openId],l=list(it,+f.dataset.l);l.items=[...l.items,{t:v,d:false}];save(openId);redraw();
   $('pcls').querySelectorAll('form')[+f.dataset.l]?.querySelector('input').focus()});
 $('pcls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;const d=b.dataset,it=items[openId],l=list(it,+d.l);
+  if(d.ldup){const L=+d.l,c={n:l.n,items:l.items.map(x=>({...x,d:false}))};
+    it.more=[...(it.more||[])];it.more.splice(L,0,c);save(openId);redraw();
+    toast('Checklist '+(L+1)+' digandakan menjadi Checklist '+(L+2)+'.',()=>{it.more.splice(L,1);save(openId);redraw()});
+    $('pcls').querySelectorAll('.cl')[L+1]?.scrollIntoView({block:'nearest',behavior:'smooth'});return}
   if(d.lcp){copyText(ckText(l,+d.l,lists(it).length),'Checklist disalin. Tempel di WhatsApp atau dokumen.');return}
   if(d.ck!=null)l.items[d.ck].d=!l.items[d.ck].d;
   else if(d.cx!=null)l.items.splice(+d.cx,1);
