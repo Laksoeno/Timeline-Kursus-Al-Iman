@@ -240,15 +240,15 @@ function save(id,now){
 async function flush(id){
   if(busy[id]||!pend[id])return;
   busy[id]=1;const data=pend[id];delete pend[id];
-  try{await col.doc(id).set(data);flash()}catch(e){$('saved').textContent='Gagal menyimpan: '+(e.message||e);}
+  try{await col.doc(id).set(data);flash();afterWrite()}catch(e){$('saved').textContent='Gagal menyimpan: '+(e.message||e);}
   busy[id]=0;if(pend[id])flush(id);
 }
-const gone={};
+const gone={};let afterWrite=()=>{};
 async function remove(id){
   delete items[id];
   if(local){saveLocal();return}
   gone[id]=1;
-  try{await col.doc(id).delete()}catch(e){toast('Gagal menghapus: '+(e.message||e))}
+  try{await col.doc(id).delete();afterWrite()}catch(e){toast('Gagal menghapus: '+(e.message||e))}
   delete gone[id];
 }
 function flash(){$('saved').textContent='Tersimpan'}
@@ -499,22 +499,29 @@ function startSheets(d){
     if(f.size>15e6)throw new Error(f.name+' terlalu besar (maks. 15 MB). Simpan di Google Drive lalu tambahkan tautannya.');
     const j=await post({action:'upload',name:f.name,type:f.type||'application/octet-stream',data:await b64(f)});
     return{id:j.id,url:j.url,thumb:'https://drive.google.com/thumbnail?id='+encodeURIComponent(j.id)+'&sz=w200',contentType:f.type,sizeBytes:f.size}}};
-  let first=true,fails=0;
+  let first=true,fails=0,last='',inflight=false,timer=0;
+  const blocked=()=>Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length;
   async function pull(){
-    if(Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length)return;
+    if(inflight)return;
+    if(blocked()){schedule(600);return}
+    inflight=true;
     try{
       const j=GS?await gsCall('apiList'):await (await fetch(SURL+'?action=list&t='+Date.now())).json();if(!j.ok)throw new Error(j.error||'Gagal');
-      if(Object.keys(pend).length||Object.values(busy).some(Boolean)||Object.keys(gone).length)return;
-      const next={};for(const it of j.items||[])if(it&&it.id)next[it.id]=it;
-      items=next;fails=0;
-      const now=new Date();setNote('Tersimpan online di Google Sheets dan diperbarui otomatis (terakhir '+pad(now.getHours())+'.'+pad(now.getMinutes())+'.'+pad(now.getSeconds())+'). Siapa pun yang punya link ini bisa melihat dan mengubah kegiatan.');
-      render();
-      if(first&&d&&d.openId&&items[d.openId])openPanel(d.openId);
-      first=false;
+      if(blocked())return;
+      const raw=JSON.stringify(j.items||[]);
+      if(raw!==last||first){
+        last=raw;const next={};for(const it of j.items||[])if(it&&it.id)next[it.id]=it;
+        items=next;render();
+        if(first&&d&&d.openId&&items[d.openId])openPanel(d.openId);
+      }
+      fails=0;first=false;
+      const now=new Date();setNote('● Langsung — tersimpan di Google Sheets, perubahan anggota lain muncul dalam beberapa detik (dicek '+pad(now.getHours())+'.'+pad(now.getMinutes())+'.'+pad(now.getSeconds())+'). Siapa pun yang punya link ini bisa melihat dan mengubah kegiatan.');
     }catch(e){fails++;setNote(first?'Gagal memuat data dari Google Sheets ('+(e.message||e)+'). Mencoba lagi…':'Koneksi terputus, mencoba lagi…')}
+    finally{inflight=false;schedule()}
   }
+  function schedule(ms){clearTimeout(timer);timer=setTimeout(()=>{if(document.visibilityState==='visible')pull();else schedule()},ms??Math.min(3000*2**Math.min(fails,2),12000))}
+  afterWrite=()=>schedule(400);
   pull();
-  setInterval(()=>{if(document.visibilityState==='visible')pull()},8000);
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
 }
 /* ---------- muat ulang otomatis saat aplikasi diperbarui ---------- */
