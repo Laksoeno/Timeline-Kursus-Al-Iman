@@ -13,5 +13,6 @@ Fitur: tampilan daftar per tenggat, papan status (kanban), kalender bulanan; hal
 - `config.js` — alamat Web App Google Apps Script (`window.SHEETS_URL`). Jika kosong, data disimpan di browser saja.
 - `apps-script/Code.gs` — satu file untuk ditempel di Apps Script: menyimpan data ke Sheet dan menampilkan aplikasinya. Dibuat dari `apps-script/server.gs` + `index.html` oleh `tools/build-apps-script.py`.
 - `logo.png`, `icon.png` — logo Kursus Al-Iman.
+- `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` — membuat aplikasi bisa dipasang dari Chrome (PWA).
 
 Penyimpanan dipilih otomatis: Google Sheets bila `SHEETS_URL` terisi; penyimpanan Claude (`db`, `assets`) bila dibuka sebagai artifact claude.ai; selain itu `localStorage`.

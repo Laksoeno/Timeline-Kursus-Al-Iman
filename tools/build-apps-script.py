@@ -11,6 +11,9 @@ for a, b in [('src="logo.png"', f'src="data:image/png;base64,{logo}"'),
              ('<script src="config.js"></script>', '<script>window.SHEETS_URL=__SHEETS_URL__;</script>')]:
     assert html.count(a) == 1, a
     html = html.replace(a, b)
+import re
+html, n = re.subn(r'<!--pwa-->.*?<!--/pwa-->', '', html, flags=re.S)
+assert n == 1
 server = (root / 'apps-script' / 'server.gs').read_text()
 (root / 'apps-script' / 'Code.gs').write_text(
     server + '\n// ---- Halaman aplikasi (dibuat otomatis oleh tools/build-apps-script.py; jangan diubah) ----\n'

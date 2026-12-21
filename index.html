@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Timeline Kursus al-Iman</title>
 <link rel="icon" href="icon.png">
+<!--pwa--><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f7931e">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Timeline al-Iman"><!--/pwa-->
 <meta name="claude:search" content="Timeline kegiatan sebuah lembaga kursus, bergaya Notion, untuk mengatur deadline dan menyimpan materi pendukung. Setiap kegiatan punya halaman sendiri berisi status, tanggal deadline, prioritas, keterangan, checklist, tautan dan file lampiran. Tampilan daftar per tenggat, papan status (kanban) dan kalender bulanan, dengan pencarian. Disebut juga task manager, to-do list, planner atau tracker deadline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -26,6 +30,8 @@ h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:600;margin:14px 0
 .hl{flex:1 1 300px}
 h1 small{display:block;font-size:15px;color:#6b5236;font-weight:400;margin-top:8px;line-height:1.4}
 .btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#install{background:#fff;border-color:var(--brown);color:var(--brown)}
 .btn.pri{background:var(--brown);border-color:var(--brown);color:#fff}
 .btn.ghost{background:transparent}
 .gauge{display:flex;flex-wrap:wrap;gap:8px 2px;min-height:46px;align-items:stretch;padding-block:12px}
@@ -157,7 +163,7 @@ h4 span{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
  <div class="wrap">
   <div class="top">
    <div class="hl"><img class="logo" src="logo.png" alt="Kursus Al-Iman, Lembaga Pendidikan Islam"><h1>Timeline Kursus al-Iman<small id="sub">Deadline dan materi pendukung setiap kegiatan kursus, di satu tempat.</small></h1></div>
-   <button class="btn pri" id="new">+ Kegiatan baru</button>
+   <div class="acts"><button class="btn pri" id="new">+ Kegiatan baru</button><button class="btn hide" id="install" title="Pasang sebagai aplikasi di komputer atau HP">Pasang aplikasi</button></div>
   </div>
  </div>
  <div class="band"><div class="wrap"><div class="gauge" id="gauge"></div></div></div>
@@ -555,6 +561,13 @@ function startSheets(d){
   pull();
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
 }
+/* ---------- aplikasi yang bisa dipasang (PWA) ---------- */
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('install').classList.remove('hide')});
+addEventListener('appinstalled',()=>{installEv=null;$('install').classList.add('hide');toast('Aplikasi terpasang. Buka dari ikon Timeline al-Iman.')});
+$('install').onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch{}installEv=null;$('install').classList.add('hide')};
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!GS&&!/claude/.test(location.hostname))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ---------- muat ulang otomatis saat aplikasi diperbarui ---------- */
 function autoUpdate(){
   let base=null,ready=false;
