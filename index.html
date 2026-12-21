@@ -97,7 +97,10 @@ aside.on{transform:none}
 h4{font-size:16px;font-weight:600;margin:28px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
 h4 span{font-size:13px;font-weight:400;color:var(--mute)}
 .desc{width:100%;min-height:140px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:12px;font-size:16px;line-height:1.6;resize:vertical}
-.ci{display:flex;gap:10px;align-items:center;padding:4px 0}
+.ci{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.ci textarea{grid-column:2/3;border:0;background:none;resize:none;overflow:hidden;font-size:15px;line-height:1.5;color:var(--mute);padding:2px 4px;border-radius:6px;min-height:28px}
+.ci textarea:focus{background:var(--soft);outline:none;color:var(--ink)}
+.add textarea{flex:1 1 100%;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px;resize:vertical}
 .ci input[type=text]{flex:1;border:0;background:none;min-height:36px;font-size:16px;padding:0 4px;border-radius:6px}
 .ci input[type=text]:focus{background:var(--soft);outline:none}
 .ci.dn input[type=text]{text-decoration:line-through;color:var(--mute)}
@@ -168,7 +171,7 @@ h4 span{font-size:13px;font-weight:400;color:var(--mute)}
   <textarea class="desc" id="pdesc" placeholder="Tulis tujuan, rincian acara, catatan rapat, poin penting…"></textarea>
   <h4>Checklist <span id="pck"></span></h4>
   <div id="plist"></div>
-  <form class="add" id="ckf"><input id="ckin" placeholder="Tambah langkah atau persiapan" aria-label="Langkah baru"><button class="btn">Tambah</button></form>
+  <form class="add" id="ckf"><input id="ckin" placeholder="Tambah langkah atau persiapan" aria-label="Langkah baru"><button class="btn">Tambah</button><textarea id="ckdesc" placeholder="Deskripsi langkah (opsional): rincian, catatan, kontak…" aria-label="Deskripsi langkah"></textarea></form>
   <h4>Materi pendukung <span id="pmc"></span></h4>
   <div class="mat" id="pmat"></div>
   <form class="add" id="lkf"><input id="lkurl" type="text" inputmode="url" autocapitalize="off" placeholder="https://tautan materi (Drive, YouTube, jurnal…)" aria-label="Tautan"><input id="lkname" placeholder="Nama (opsional)" aria-label="Nama tautan"><button class="btn">Tambah tautan</button></form>
@@ -246,7 +249,7 @@ function filtered(){
     if(cat&&it.cat!==cat)return false;
     if(!all&&view==='list'&&it.status==='done')return false;
     if(!q)return true;
-    const hay=[it.title,it.desc,it.cat,it.place,...(it.links||[]).map(l=>l.name+' '+l.url),...(it.files||[]).map(f=>f.name),...(it.check||[]).map(c=>c.t)].join(' ').toLowerCase();
+    const hay=[it.title,it.desc,it.cat,it.place,...(it.links||[]).map(l=>l.name+' '+l.url),...(it.files||[]).map(f=>f.name),...(it.check||[]).map(c=>c.t+' '+(c.n||''))].join(' ').toLowerCase();
     return hay.includes(q);
   }).sort((a,b)=>(a.due||'9999')+(a.time||'99')<(b.due||'9999')+(b.time||'99')?-1:1);
 }
@@ -320,7 +323,8 @@ function fillLists(){
   const d=dueInfo(it);$('pcd').textContent=it.due?d.t:'';$('pcd').className='cd due '+d.c;
   const ck=it.check||[];$('pck').textContent=ck.length?ck.filter(c=>c.d).length+' dari '+ck.length+' selesai':'';
   const foc=document.activeElement;
-  if(!$('plist').contains(foc))$('plist').innerHTML=ck.map((c,i)=>`<div class="ci ${c.d?'dn':''}"><button class="chk ${c.d?'on':''}" data-ck="${i}" aria-label="Centang"></button><input type="text" value="${esc(c.t)}" data-ct="${i}" aria-label="Langkah"><button class="x" data-cx="${i}" aria-label="Hapus langkah">×</button></div>`).join('');
+  if(!$('plist').contains(foc))$('plist').innerHTML=ck.map((c,i)=>`<div class="ci ${c.d?'dn':''}"><button class="chk ${c.d?'on':''}" data-ck="${i}" aria-label="Centang"></button><input type="text" value="${esc(c.t)}" data-ct="${i}" aria-label="Langkah"><button class="x" data-cx="${i}" aria-label="Hapus langkah">×</button><textarea rows="1" data-cn="${i}" placeholder="+ Tambah deskripsi" aria-label="Deskripsi langkah">${esc(c.n||'')}</textarea></div>`).join('');
+  $('plist').querySelectorAll('textarea').forEach(fit);
   const L=(it.links||[]).map((l,i)=>{const u=safeUrl(l.url);let host='';try{host=new URL(l.url).hostname.replace(/^www\./,'')}catch{}
     return `<div class="mi"><div class="ic">LINK</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l.name||host||l.url)}</a>`:`<span>${esc(l.name||l.url)}</span>`}<small>${esc(host||l.url)}</small></div><button class="x" data-lx="${i}" aria-label="Hapus tautan">×</button></div>`});
   const F=(it.files||[]).map((f,i)=>{const u=f.url&&safeUrl(f.url)?f.url:'/_blob/'+encodeURIComponent(f.id),img=/^image\//.test(f.type||'')&&!/svg/.test(f.type);
@@ -335,12 +339,16 @@ $('ptitle').addEventListener('input',e=>{grow();upd('title',e.target.value)});
 $('ptitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pdesc').focus()}});
 [['pstatus','status'],['pdue','due'],['ptime','time'],['pcat','cat'],['pplace','place'],['pdesc','desc']].forEach(([i,k])=>$(i).addEventListener('input',e=>upd(k,e.target.value)));
 $('pprio').addEventListener('input',e=>upd('prio',+e.target.value));
-$('ckf').addEventListener('submit',e=>{e.preventDefault();const v=$('ckin').value.trim();if(!v)return;const it=items[openId];it.check=[...(it.check||[]),{t:v,d:false}];$('ckin').value='';save(openId);$('plist').innerHTML='';render()});
+$('ckf').addEventListener('submit',e=>{e.preventDefault();const v=$('ckin').value.trim();if(!v)return;const it=items[openId];const n=$('ckdesc').value.trim();it.check=[...(it.check||[]),{t:v,d:false,...(n?{n}:{})}];$('ckin').value='';$('ckdesc').value='';save(openId);$('plist').innerHTML='';render()});
 $('plist').addEventListener('click',e=>{const it=items[openId],b=e.target.closest('button');if(!b)return;
   if(b.dataset.ck!=null){it.check[b.dataset.ck].d=!it.check[b.dataset.ck].d}
   else if(b.dataset.cx!=null){it.check.splice(+b.dataset.cx,1)}else return;
   save(openId);b.blur();$('plist').innerHTML='';render()});
-$('plist').addEventListener('input',e=>{const i=e.target.dataset.ct;if(i==null)return;items[openId].check[i].t=e.target.value;save(openId)});
+const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+$('plist').addEventListener('input',e=>{const d=e.target.dataset,it=items[openId];
+  if(d.ct!=null)it.check[d.ct].t=e.target.value;
+  else if(d.cn!=null){it.check[d.cn].n=e.target.value;fit(e.target)}else return;
+  save(openId)});
 $('lkf').addEventListener('submit',e=>{e.preventDefault();let u=$('lkurl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;
   const it=items[openId];it.links=[...(it.links||[]),{url:u,name:$('lkname').value.trim()}];$('lkurl').value='';$('lkname').value='';save(openId);render()});
 $('pmat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=items[openId];
@@ -395,7 +403,7 @@ let tt,undoFn;
 function toast(m,u){$('tmsg').textContent=m;undoFn=u;$('tbtn').classList.toggle('hide',!u);$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),6000)}
 $('tbtn').onclick=()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('on')};
 
-addEventListener('claude:export',e=>e.detail.setRows('#view',Object.values(items).map(it=>({Kegiatan:it.title,Status:ST[it.status]||'',Deadline:(it.due||'')+(it.time?' '+it.time:''),Prioritas:PR[it.prio]||'',Kategori:it.cat||'','Tempat/PIC':it.place||'',Keterangan:it.desc||'',Checklist:(it.check||[]).map(c=>(c.d?'[x] ':'[ ] ')+c.t).join('; '),Tautan:(it.links||[]).map(l=>(l.name?l.name+' ':'')+l.url).join('; '),File:(it.files||[]).map(f=>f.name).join('; ')}))));
+addEventListener('claude:export',e=>e.detail.setRows('#view',Object.values(items).map(it=>({Kegiatan:it.title,Status:ST[it.status]||'',Deadline:(it.due||'')+(it.time?' '+it.time:''),Prioritas:PR[it.prio]||'',Kategori:it.cat||'','Tempat/PIC':it.place||'',Keterangan:it.desc||'',Checklist:(it.check||[]).map(c=>(c.d?'[x] ':'[ ] ')+c.t+(c.n?' — '+c.n:'')).join('; '),Tautan:(it.links||[]).map(l=>(l.name?l.name+' ':'')+l.url).join('; '),File:(it.files||[]).map(f=>f.name).join('; ')}))));
 
 function snap(){hot?.snapshot?.(()=>({view,openId}))}
 function setNote(t){$('note').textContent=t}
