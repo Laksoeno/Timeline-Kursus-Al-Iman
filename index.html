@@ -44,7 +44,7 @@ main{padding-bottom:60px}
 .grp h2 span{color:var(--mute);font-weight:400}
 .grp.late h2{color:var(--red)}
 .list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
 .row:first-child{border-top:0}
 .row:hover{background:var(--soft)}
 .chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--mute);background:none;padding:0;display:grid;place-items:center}
@@ -55,6 +55,9 @@ main{padding-bottom:60px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);margin-top:2px}
 .due{font-size:13px;font-weight:500;white-space:nowrap;text-align:end}
 .due.late{color:var(--red)}.due.soon{color:var(--acc)}
+.cpy{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px;font-weight:500;color:var(--ink)}
+.cpy:hover{border-color:var(--acc);color:var(--acc)}
+@media(max-width:600px){.row{grid-template-columns:28px minmax(0,1fr) auto}.row .cpy{grid-column:2/4;justify-self:start}}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
 .pill.p3{background:var(--accs);border-color:var(--acc);color:var(--acc)}
 .empty{padding:40px 20px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:12px;margin-top:20px}
@@ -102,6 +105,7 @@ html.open .tabs,html.open #fcat,html.open #fdone,html.open .scrim{display:none}
 html.open .note{font-size:12px}
 html.open .grp h2{margin:14px 0 6px}
 html.open .row{grid-template-columns:24px minmax(0,1fr);gap:8px;padding:9px 10px}
+html.open .row .cpy{display:none}
 html.open .row .due{grid-column:2;text-align:start}
 html.open .row .meta{font-size:12px}
 html.open .row.cur{background:var(--accs);box-shadow:inset 3px 0 0 var(--acc)}
@@ -291,7 +295,7 @@ function rowHtml(it){
    <button class="chk ${it.status==='done'?'on':''}" data-tog="${esc(it.id)}" aria-label="Tandai selesai"></button>
    <div><div class="ttl">${esc(it.title||'Tanpa judul')}</div>
     <div class="meta">${it.prio==3?'<span class="pill p3">Prioritas tinggi</span>':''}${it.status==='doing'?'<span class="pill">Sedang dikerjakan</span>':''}${it.cat?`<span class="pill">${esc(it.cat)}</span>`:''}${ck.length?`<span>Checklist ${cd}/${ck.length}</span>`:''}${m?`<span>${m} materi</span>`:''}</div></div>
-   <div class="due ${d.c}">${esc(d.t)}</div></div>`;
+   <div class="due ${d.c}">${esc(d.t)}</div><button class="cpy" data-dup="${esc(it.id)}" title="Buat salinan kegiatan ini">Salin</button></div>`;
 }
 function renderList(arr){
   const g=[['late','Terlambat'],['today','Hari ini'],['week','7 hari ke depan'],['later','Nanti'],['none','Tanpa deadline'],['done','Selesai']].map(([k,n])=>({k,n,a:[]}));
@@ -418,15 +422,27 @@ $('del').onclick=()=>{const id=openId,copy=JSON.parse(JSON.stringify(items[id]))
   toast('Kegiatan dihapus',()=>{items[id]=copy;save(id,1);render()})};
 
 /* ---------- main events ---------- */
-function newItem(extra){
+function newItem(extra,isCopy){
   const id='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  items[id]={id,title:'',status:'todo',due:'',time:'',prio:2,cat:$('fcat').value||'',place:'',desc:'',check:[],links:[],files:[],created:Date.now(),...extra};
-  save(id,1);render();openPanel(id);setTimeout(()=>$('ptitle').focus(),60);
+  items[id]={id,title:'',status:'todo',due:'',time:'',prio:2,cat:$('fcat').value||'',place:'',desc:'',check:[],links:[],files:[],...extra,created:Date.now()};
+  save(id,1);render();openPanel(id);
+  setTimeout(()=>{const t=$('ptitle');t.focus();if(isCopy)t.select()},60);
+  return id;
 }
 $('new').onclick=()=>newItem();
+function duplicate(src){
+  const o=items[src];if(!o)return;
+  const c=JSON.parse(JSON.stringify(o)),un=a=>(a||[]).map(x=>({...x,d:false}));
+  delete c.id;c.title=(o.title||'Tanpa judul')+' (salinan)';c.status='todo';c.check=un(o.check);
+  if(c.more)c.more=c.more.map(m=>({...m,items:un(m.items)}));
+  const id=newItem(c,true);
+  toast('Kegiatan disalin. Centang checklist dikosongkan.',()=>{if(openId===id)closePanel();remove(id);render()});
+}
 document.querySelector('.tabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){view=v;snap();render()}});
 ['q','fcat','fdone'].forEach(i=>$(i).addEventListener('input',render));
 $('view').addEventListener('click',e=>{
+  const dup=e.target.closest('[data-dup]');
+  if(dup){e.stopPropagation();duplicate(dup.dataset.dup);return}
   const t=e.target.closest('[data-tog]');
   if(t){e.stopPropagation();const it=items[t.dataset.tog];const was=it.status;it.status=was==='done'?'todo':'done';save(it.id,1);render();
     if(it.status==='done')toast('Ditandai selesai',()=>{it.status=was;save(it.id,1);render()});return}
