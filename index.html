@@ -122,11 +122,39 @@ main{padding-bottom:60px}
 .kp{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:none!important;padding:8px 0}
 .kp>*{grid-column:1!important;grid-row:auto!important;box-shadow:none!important}
 .kp>.pno{justify-content:flex-start;font-size:13px;color:var(--mute);padding-bottom:0}
-.kp>.pno::before{content:"KPI "}
+.kp>.pno::before{content:"KPI\a0"}
 .kp>.pdel{grid-column:2!important;grid-row:1!important}
 .kp>.pcnt{flex-direction:row;gap:6px;justify-content:flex-start;margin:4px 8px;border-radius:8px}
 .kp>.pcnt b{font-size:20px}
 .kp>.pind{font-size:14px!important}
+}
+.kt2{margin-top:36px}.kt-sub{color:var(--mute);font-size:14px;margin:0 0 4px}
+.km{display:grid;grid-template-columns:48px minmax(0,1fr) 190px minmax(330px,2.3fr) 150px minmax(0,1.4fr) 44px;border-top:1px solid var(--line)}
+.km>*{padding:6px 8px;display:flex;align-items:center;min-width:0}
+.km>*:not(.pno){box-shadow:inset 1px 0 var(--line)}
+.km>textarea{display:block;align-self:stretch;padding:12px 10px;border:0;background:none;resize:none;overflow:hidden;font-size:15px;line-height:1.45;width:100%}
+.km textarea:focus,.km input:focus{background:var(--soft);outline:none}
+.mmon{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:8px 10px!important}
+.mmon label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.mmon label span{width:30px;flex:none}
+.mmon input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--soft);min-height:32px;padding:0 4px;font-size:14px;color:var(--ink);text-align:right}
+.mtot{flex-direction:column;justify-content:center;text-align:center;gap:2px}
+.mtot b{font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+.mbar{display:block;width:80%;height:6px;border-radius:3px;background:rgb(0 0 0/.12);overflow:hidden;margin-top:4px}
+.mbar>i{display:block;height:100%;background:var(--acc)}
+.mtot.full .mbar>i{background:var(--ok)}
+.km .ptg input:first-child{width:104px;flex:none;font-weight:600}
+.km .ptg input+input{min-width:0;flex:1}
+@media(max-width:760px){
+.km.phead{display:none}
+.km{grid-template-columns:minmax(0,1fr) 44px;padding:8px 0}
+.km .ptg input:first-child{width:140px}
+.km>*{grid-column:1!important;box-shadow:none!important}
+.km>.pno{justify-content:flex-start;font-size:13px;color:var(--mute);padding-bottom:0}
+.km>.pno::before{content:"Program\a0"}
+.km>.pdel{grid-column:2!important;grid-row:1}
+.mmon{grid-template-columns:repeat(2,minmax(0,1fr))}
+.km>.mtot{margin:4px 8px;border-radius:8px}
 }
 .cpy{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px;font-weight:500;color:var(--ink)}
 .cpy:hover{border-color:var(--acc);color:var(--acc)}
@@ -308,7 +336,7 @@ const LK='agenda-kegiatan-v1';
 const loadLocal=()=>{try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch{return{}}};
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify({...items,...crews,...kpis}))}catch{}};
 /* kegiatan di items, data Tracking Tugas Individu (type:'kru') di crews */
-function split(all){items={};crews={};kpis={};for(const id in all){const v=all[id];if(v&&v.type==='kru')crews[id]=v;else if(v&&v.type==='kpi')kpis[id]=v;else items[id]=v}}
+function split(all){items={};crews={};kpis={};for(const id in all){const v=all[id];if(v&&v.type==='kru')crews[id]=v;else if(v&&(v.type==='kpi'||v.type==='kpm'))kpis[id]=v;else items[id]=v}}
 const pend={},busy={},timers={};
 function save(id,now){
   const it=items[id]||crews[id]||kpis[id];if(!it)return;
@@ -436,7 +464,7 @@ $('view').addEventListener('input',e=>{
   else return;
   save(k.id);
 });
-$('view').addEventListener('focusout',e=>{if((view==='kru'||view==='kpi')&&e.target.closest('.kru,.kp'))setTimeout(()=>{if(!$('view').contains(document.activeElement))render()},0)});
+$('view').addEventListener('focusout',e=>{if((view==='kru'||view==='kpi')&&e.target.closest('.kru,.kp,.km'))setTimeout(()=>{if(!$('view').contains(document.activeElement))render()},0)});
 function kruClick(e){
   const b=e.target.closest('button');if(!b)return false;
   if(b.id==='addkru'){newKru();return true}
@@ -456,7 +484,7 @@ const kpiSlots=k=>{const n=Math.max(1,Math.min(60,parseInt(k.target)||0));const 
   return s};
 function renderKpi(){
   const q=$('q').value.trim().toLowerCase();
-  const list=Object.values(kpis).sort((a,b)=>(a.created||0)-(b.created||0)).filter(k=>!q||[k.title,k.ind,k.unit,...(k.slots||[]).map(s=>s.t)].join(' ').toLowerCase().includes(q));
+  const list=Object.values(kpis).filter(k=>k.type!=='kpm').sort((a,b)=>(a.created||0)-(b.created||0)).filter(k=>!q||[k.title,k.ind,k.unit,...(k.slots||[]).map(s=>s.t)].join(' ').toLowerCase().includes(q));
   const body=list.map((k,ix)=>{const sl=kpiSlots(k),n=sl.length,dn=sl.filter(s=>s.d).length,tg=parseInt(k.target)||0,span=`grid-row:span ${n}`;
     return `<div class="kp" data-p="${esc(k.id)}" style="grid-template-rows:repeat(${n},minmax(40px,auto))">
     <span class="pno" style="${span}">${ix+1}</span>
@@ -467,9 +495,9 @@ function renderKpi(){
     <textarea class="pind" style="${span}" data-pf="ind" placeholder="Indikator pencapaian, mis. 1. Sudah membayar  2. Mengikuti kelas" aria-label="Indikator pencapaian KPI ${ix+1}">${esc(k.ind)}</textarea>
     <button class="x pdel" style="${span}" data-pdel="1" aria-label="Hapus KPI ${ix+1}">×</button></div>`}).join('');
   return `<h2 class="kt-title">KPI Kursus</h2>`+(list.length?`<div class="kpt"><div class="kp phead"><span>No</span><span>KPI</span><span>Target</span><span>Capaian</span><span>Pencapaian &amp; keterangan</span><span>Indikator pencapaian</span><span></span></div>${body}</div>`
-    :`<div class="empty">${q?'Tidak ada KPI yang cocok.':'Belum ada KPI. Klik <b>+ Tambah KPI</b> untuk mulai.'}</div>`)+`<button class="btn ghost addcl" id="addkpi">+ Tambah KPI</button>`;
+    :`<div class="empty">${q?'Tidak ada KPI yang cocok.':'Belum ada KPI. Klik <b>+ Tambah KPI</b> untuk mulai.'}</div>`)+`<button class="btn ghost addcl" id="addkpi">+ Tambah KPI</button>`+renderKpm(q);
 }
-function kpiRedraw(focusSel){$('view').innerHTML=renderKpi();$('view').querySelectorAll('.kp textarea').forEach(fit);if(focusSel)$('view').querySelector(focusSel)?.focus()}
+function kpiRedraw(focusSel){$('view').innerHTML=renderKpi();$('view').querySelectorAll('.kp textarea,.km textarea').forEach(fit);if(focusSel)$('view').querySelector(focusSel)?.focus()}
 $('view').addEventListener('input',e=>{
   const t=e.target,row=t.closest('.kp');if(!row||!row.dataset.p)return;const k=kpis[row.dataset.p];if(!k)return;
   if(t.dataset.pf){k[t.dataset.pf]=t.value;if(t.tagName==='TEXTAREA')fit(t)}
@@ -482,6 +510,9 @@ $('view').addEventListener('change',e=>{const t=e.target;if(!t.dataset.pt)return
   k.slots=kpiSlots(k);save(k.id,1);kpiRedraw(`.kp[data-p="${k.id}"] [data-pt]`)});
 function kpiClick(e){
   const b=e.target.closest('button');if(!b)return false;
+  if(b.id==='addkpm'){const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    kpis[id]={id,type:'kpm',title:'',target:'',unit:'',m:Array(12).fill(''),note:'',created:Date.now()};save(id,1);kpiRedraw(`.km[data-m="${id}"] [data-mf="title"]`);return true}
+  {const r=b.closest('.km');if(r&&b.dataset.mdel){const k=kpis[r.dataset.m];if(!k)return true;const copy=JSON.parse(JSON.stringify(k));remove(k.id);kpiRedraw();toast('Program kerja dihapus',()=>{kpis[copy.id]=copy;save(copy.id,1);kpiRedraw()});return true}}
   if(b.id==='addkpi'){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     kpis[id]={id,type:'kpi',title:'',target:'',unit:'',slots:[],ind:'',created:Date.now()};save(id,1);kpiRedraw(`.kp[data-p="${id}"] [data-pf="title"]`);return true}
   const row=b.closest('.kp');if(!row||!row.dataset.p)return false;const k=kpis[row.dataset.p];if(!k)return true;
@@ -490,6 +521,36 @@ function kpiClick(e){
   else return false;
   return true;
 }
+/* ---------- KPI bulanan (Program Kerja, pencapaian per bulan dijumlah) ---------- */
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],BLS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const numv=v=>{v=String(v||'').trim().replace(/\s/g,'');if(!v)return 0;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'');v=v.replace(',','.');const n=parseFloat(v.replace(/[^\d.\-]/g,''));return isNaN(n)?0:n};
+const fmtn=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2});
+const kpmTot=k=>(k.m||[]).reduce((a,v)=>a+numv(v),0);
+function kpmCell(k){const t=kpmTot(k),tg=numv(k.target),pc=tg?Math.round(t/tg*100):0;
+  return `<b>${fmtn(t)}</b>${k.unit?`<small>${esc(k.unit)}</small>`:''}${tg?`<small>dari ${fmtn(tg)} · ${pc}%</small><i class="mbar"><i style="width:${Math.min(100,pc)}%"></i></i>`:''}`}
+function renderKpm(q){
+  const list=Object.values(kpis).filter(k=>k.type==='kpm').sort((a,b)=>(a.created||0)-(b.created||0)).filter(k=>!q||[k.title,k.unit,k.note,...(k.m||[])].join(' ').toLowerCase().includes(q));
+  const body=list.map((k,ix)=>{const t=kpmTot(k),tg=numv(k.target);return `<div class="km" data-m="${esc(k.id)}">
+    <span class="pno">${ix+1}</span>
+    <textarea class="pname" rows="1" data-mf="title" placeholder="Program kerja, mis. Konten Poster" aria-label="Program kerja ${ix+1}">${esc(k.title)}</textarea>
+    <span class="ptg"><input inputmode="decimal" data-mf="target" value="${esc(k.target)}" placeholder="0" aria-label="Target program ${ix+1}"><input data-mf="unit" value="${esc(k.unit)}" placeholder="Satuan" aria-label="Satuan target program ${ix+1}"></span>
+    <span class="mmon">${BLN.map((b,i)=>`<label title="${b}"><span>${BLS[i]}</span><input inputmode="decimal" data-mm="${i}" value="${esc((k.m||[])[i]||'')}" placeholder="–" aria-label="Pencapaian ${b} program ${ix+1}"></label>`).join('')}</span>
+    <span class="pcnt mtot ${tg&&t>=tg?'full':''}">${kpmCell(k)}</span>
+    <textarea class="pind" data-mf="note" placeholder="Catatan strategi produksi" aria-label="Catatan strategi program ${ix+1}">${esc(k.note)}</textarea>
+    <button class="x pdel" data-mdel="1" aria-label="Hapus program ${ix+1}">×</button></div>`}).join('');
+  return `<h2 class="kt-title kt2">Pencapaian Program Kerja per Bulan</h2><p class="kt-sub">Isi angka pencapaian tiap bulan. Total capaian dijumlah otomatis dari Januari sampai Desember.</p>`
+    +(list.length?`<div class="kpt"><div class="km phead"><span>No</span><span>Program Kerja</span><span>Target</span><span>Pencapaian per bulan</span><span>Total capaian</span><span>Catatan Strategi Produksi</span><span></span></div>${body}</div>`
+    :`<div class="empty">${q?'Tidak ada program yang cocok.':'Belum ada program kerja. Klik <b>+ Tambah program kerja</b> untuk mulai.'}</div>`)
+    +`<button class="btn ghost addcl" id="addkpm">+ Tambah program kerja</button>`;
+}
+$('view').addEventListener('input',e=>{
+  const t=e.target,row=t.closest('.km');if(!row||!row.dataset.m)return;const k=kpis[row.dataset.m];if(!k)return;
+  if(t.dataset.mf){k[t.dataset.mf]=t.value;if(t.tagName==='TEXTAREA')fit(t)}
+  else if(t.dataset.mm){k.m=k.m||Array(12).fill('');k.m[+t.dataset.mm]=t.value}
+  else return;
+  const c=row.querySelector('.mtot'),tot=kpmTot(k),tg=numv(k.target);c.innerHTML=kpmCell(k);c.classList.toggle('full',!!tg&&tot>=tg);
+  save(k.id);
+});
 const side=()=>!!openId&&matchMedia('(min-width:1060px)').matches;
 function render(){
   const v0=view;if(side())view='list';
