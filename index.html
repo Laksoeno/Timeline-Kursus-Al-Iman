@@ -39,7 +39,7 @@ h1 small{display:block;font-size:15px;color:#6b5236;font-weight:400;margin-top:8
 .gauge b{font-size:26px;font-weight:600;color:#2b1a06}
 .gauge .hot{border-color:#fff;background:rgb(255 255 255/.25);border-radius:0 6px 6px 0}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px}
-.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
 .tabs button{min-height:38px;padding:0 14px;border:0;background:none;border-radius:7px;color:var(--mute);font-weight:500}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .search{flex:1 1 200px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 14px;font-size:16px}
@@ -61,6 +61,35 @@ main{padding-bottom:60px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);margin-top:2px}
 .due{font-size:13px;font-weight:500;white-space:nowrap;text-align:end}
 .due.late{color:var(--red)}.due.soon{color:var(--acc)}
+.kt-title{font-size:clamp(22px,3vw,28px);font-weight:600;color:var(--acc);margin:18px 0 6px}
+.kru{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px;margin-top:16px}
+.kh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.kh label{font-weight:600}
+.kh input{flex:1 1 220px;max-width:420px;min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 12px;font-size:16px;font-weight:600}
+.kprog{font-size:13px;color:var(--mute);margin-left:auto}
+.kt{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kr{display:grid;grid-template-columns:44px minmax(0,2.2fr) 190px minmax(0,1.4fr) 110px 44px;align-items:stretch;border-top:1px solid var(--line)}
+.kr>*{padding:6px 8px;min-height:46px;display:flex;align-items:center}
+.kr>*+*{box-shadow:inset 1px 0 var(--line)}
+.khead{border-top:0;background:var(--soft);font-size:13px;font-weight:600;color:var(--mute)}
+.khead>*{min-height:38px}
+.kno{justify-content:center;color:var(--mute);font-size:14px}
+.kr textarea{border:0;background:none;resize:none;overflow:hidden;font-size:15px;line-height:1.4;width:100%;padding:6px 4px;border-radius:6px;min-height:32px;display:block}
+.kr textarea:focus,.kr input:focus{background:var(--soft);outline:none}
+.kdl{flex-direction:column;align-items:flex-start!important;justify-content:center}
+.kdl input{border:0;background:none;font-size:15px;min-height:32px;padding:0 4px;border-radius:6px;width:100%}
+.kdl small{font-size:12px;padding-left:4px}.due.ok{color:var(--ok)}
+.kck{justify-content:center}
+.kr .x{justify-content:center;width:auto;height:auto;border-radius:0}
+.kdone textarea[data-rf="t"]{text-decoration:line-through;color:var(--mute)}
+.kadd{margin-top:10px;min-height:40px;padding:0 14px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--acc);font-weight:500}
+@media(max-width:760px){
+.khead{display:none}
+.kr{grid-template-columns:36px minmax(0,1fr) 52px 44px;grid-template-areas:"n t c x" "n d d d" "n g g g"}
+.kr>*+*{box-shadow:none}
+.kr>*{min-height:0;padding:4px 6px}
+.kno{grid-area:n}.kr>[data-rf="t"]{grid-area:t}.kdl{grid-area:d}.kr>[data-rf="target"]{grid-area:g}.kck{grid-area:c}.kr .x{grid-area:x}
+}
 .cpy{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px;font-weight:500;color:var(--ink)}
 .cpy:hover{border-color:var(--acc);color:var(--acc)}
 @media(max-width:600px){.row{grid-template-columns:28px minmax(0,1fr) auto}.row .cpy{grid-column:2/4;justify-self:start}}
@@ -174,6 +203,7 @@ h4 span{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
    <button data-v="list" aria-pressed="true">Daftar</button>
    <button data-v="board" aria-pressed="false">Papan</button>
    <button data-v="cal" aria-pressed="false">Kalender</button>
+   <button data-v="kru" aria-pressed="false">Tracking Tugas Individu</button>
   </div>
   <input class="search" id="q" type="search" placeholder="Cari kegiatan, keterangan, materi…" aria-label="Cari">
   <select class="f" id="fcat" aria-label="Kategori"><option value="">Semua kategori</option></select>
@@ -230,17 +260,19 @@ const ST={todo:'Belum mulai',doing:'Sedang dikerjakan',done:'Selesai'};
 const PR={1:'Rendah',2:'Sedang',3:'Tinggi'};
 const safeUrl=u=>/^https:\/\//i.test(u)||/^\/_blob\//.test(u)?u:'';
 
-let items={},db=null,assets=null,col=null,local=false;
+let items={},crews={},db=null,assets=null,col=null,local=false;
 let view='list',openId=null,calM=null;
 let hot=window.claude?.hot;
 
 /* ---------- storage ---------- */
 const LK='agenda-kegiatan-v1';
 const loadLocal=()=>{try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch{return{}}};
-const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(items))}catch{}};
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify({...items,...crews}))}catch{}};
+/* kegiatan di items, data Tracking Tugas Individu (type:'kru') di crews */
+function split(all){items={};crews={};for(const id in all){const v=all[id];if(v&&v.type==='kru')crews[id]=v;else items[id]=v}}
 const pend={},busy={},timers={};
 function save(id,now){
-  const it=items[id];if(!it)return;
+  const it=items[id]||crews[id];if(!it)return;
   it.updated=Date.now();
   if(local){saveLocal();flash();return}
   pend[id]=JSON.parse(JSON.stringify(it));delete pend[id].id;
@@ -255,7 +287,7 @@ async function flush(id){
 }
 const gone={};let afterWrite=()=>{};
 async function remove(id){
-  delete items[id];
+  delete items[id];delete crews[id];
   if(local){saveLocal();return}
   gone[id]=1;
   try{await col.doc(id).delete();afterWrite()}catch(e){toast('Gagal menghapus: '+(e.message||e))}
@@ -327,16 +359,69 @@ function renderCal(arr){
   return `<div class="cal"><div class="calh"><b>${BUL[mo]} ${y}</b><button class="btn" data-cm="-1" aria-label="Bulan sebelumnya">‹</button><button class="btn" data-cm="0">Hari ini</button><button class="btn" data-cm="1" aria-label="Bulan berikutnya">›</button></div>
   <div class="cg">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<div class="dn">${x}</div>`).join('')}${cells}</div></div>`;
 }
+/* ---------- Tracking Tugas Individu ---------- */
+function kruDue(r){
+  if(!r.due)return{t:'',c:''};if(r.d)return{t:'Selesai',c:'ok'};
+  const x=diff(r.due);return x<0?{t:'Terlambat '+(-x)+' hari',c:'late'}:x===0?{t:'Hari ini',c:'soon'}:x===1?{t:'Besok',c:'soon'}:x<=7?{t:x+' hari lagi',c:'soon'}:{t:'',c:''};
+}
+function renderKru(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=Object.values(crews).sort((a,b)=>(a.created||0)-(b.created||0)).filter(k=>!q||[k.title,...(k.rows||[]).map(r=>r.t+' '+r.target)].join(' ').toLowerCase().includes(q));
+  const rows=k=>(k.rows||[]).map((r,i)=>{const dd=kruDue(r);return `<div class="kr ${r.d?'kdone':''}" data-i="${i}">
+    <span class="kno">${i+1}</span>
+    <textarea rows="1" data-rf="t" placeholder="Tugas / program" aria-label="Tugas ${i+1}">${esc(r.t)}</textarea>
+    <span class="kdl"><input type="date" data-rf="due" value="${esc(r.due)}" aria-label="Deadline tugas ${i+1}"><small class="due ${dd.c}">${esc(dd.t)}</small></span>
+    <textarea rows="1" data-rf="target" placeholder="mis. 4 video / bulan" aria-label="Target bulanan tugas ${i+1}">${esc(r.target)}</textarea>
+    <span class="kck"><button class="chk ${r.d?'on':''}" data-rck="1" aria-label="Tandai tugas ${i+1} sudah dikerjakan"></button></span>
+    <button class="x" data-rdel="1" aria-label="Hapus tugas ${i+1}">×</button></div>`}).join('');
+  return `<h2 class="kt-title">Tracking Tugas Individu</h2>`+(list.length?list.map(k=>{const rs=k.rows||[],dn=rs.filter(r=>r.d).length;
+    return `<section class="kru" data-k="${esc(k.id)}">
+    <div class="kh"><label>Nama kru</label><input data-kf="title" value="${esc(k.title)}" placeholder="Tulis nama kru" aria-label="Nama kru"><span class="kprog">${rs.length?dn+' dari '+rs.length+' selesai':''}</span><button class="cpy" data-kdel="1">Hapus kru</button></div>
+    <div class="kt"><div class="kr khead"><span>No</span><span>Tugas / Program</span><span>Deadline</span><span>Target bulanan</span><span>Sudah dikerjakan</span><span></span></div>${rows(k)}</div>
+    <button class="kadd" data-radd="1">+ Tambah tugas</button></section>`}).join(''):`<div class="empty">${q?'Tidak ada kru atau tugas yang cocok.':'Belum ada kru. Klik <b>+ Tambah kru</b> untuk mulai mencatat tugas individu.'}</div>`)
+    +`<button class="btn ghost addcl" id="addkru">+ Tambah kru</button>`;
+}
+function kruRedraw(focusSel){$('view').innerHTML=renderKru();$('view').querySelectorAll('.kr textarea').forEach(fit);if(focusSel)$('view').querySelector(focusSel)?.focus()}
+function newKru(){
+  const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  crews[id]={id,type:'kru',title:'',rows:[{t:'',due:'',target:'',d:false}],created:Date.now()};
+  save(id,1);kruRedraw(`.kru[data-k="${id}"] [data-kf]`);
+}
+$('view').addEventListener('input',e=>{
+  const t=e.target,sec=t.closest('.kru');if(!sec)return;const k=crews[sec.dataset.k];if(!k)return;
+  if(t.dataset.kf){k.title=t.value}
+  else if(t.dataset.rf){const i=+t.closest('.kr').dataset.i;k.rows[i][t.dataset.rf]=t.value;
+    if(t.tagName==='TEXTAREA')fit(t);
+    if(t.dataset.rf==='due'){const dd=kruDue(k.rows[i]),sm=t.nextElementSibling;sm.textContent=dd.t;sm.className='due '+dd.c}}
+  else return;
+  save(k.id);
+});
+$('view').addEventListener('focusout',e=>{if(view==='kru'&&e.target.closest('.kru'))setTimeout(()=>{if(!$('view').contains(document.activeElement))render()},0)});
+function kruClick(e){
+  const b=e.target.closest('button');if(!b)return false;
+  if(b.id==='addkru'){newKru();return true}
+  const sec=b.closest('.kru');if(!sec)return false;const k=crews[sec.dataset.k];if(!k)return true;
+  const d=b.dataset;k.rows=k.rows||[];
+  if(d.radd){k.rows=[...k.rows,{t:'',due:'',target:'',d:false}];save(k.id,1);kruRedraw(`.kru[data-k="${k.id}"] .kr[data-i="${k.rows.length-1}"] [data-rf="t"]`)}
+  else if(d.rck){const i=+b.closest('.kr').dataset.i;k.rows[i].d=!k.rows[i].d;save(k.id,1);b.blur();kruRedraw()}
+  else if(d.rdel){const i=+b.closest('.kr').dataset.i,[r]=k.rows.splice(i,1);save(k.id,1);b.blur();kruRedraw();toast('Tugas dihapus',()=>{k.rows.splice(i,0,r);save(k.id,1);kruRedraw()})}
+  else if(d.kdel){const copy=JSON.parse(JSON.stringify(k));remove(k.id);kruRedraw();toast('Kru dihapus',()=>{crews[copy.id]=copy;save(copy.id,1);kruRedraw()})}
+  else return false;
+  return true;
+}
 const side=()=>!!openId&&matchMedia('(min-width:1060px)').matches;
 function render(){
   const v0=view;if(side())view='list';
   const arr=filtered();view=v0;const vw=side()?'list':view;
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
-  $('fdone').classList.toggle('hide',view!=='list');
+  $('fdone').classList.toggle('hide',view!=='list');$('fcat').classList.toggle('hide',vw==='kru');
   const any=Object.keys(items).length;
+  if(vw==='kru'){if(!$('view').contains(document.activeElement))kruRedraw()}
+  else{
   let h=vw==='list'?renderList(arr):vw==='board'?renderBoard(arr):renderCal(arr);
   if(vw==='list'&&!arr.length)h=`<div class="empty">${any?'Tidak ada kegiatan yang cocok.':'Belum ada kegiatan. Klik <b>+ Kegiatan baru</b> untuk mulai mencatat deadline dan materinya.'}</div>`;
   $('view').innerHTML=h;
+  }
   // gauge
   const open=Object.values(items).filter(i=>i.status!=='done');
   const late=open.filter(i=>i.due&&diff(i.due)<0).length,td=open.filter(i=>i.due&&diff(i.due)===0).length,wk=open.filter(i=>i.due&&diff(i.due)>0&&diff(i.due)<=7).length;
@@ -462,6 +547,7 @@ function duplicate(src){
 document.querySelector('.tabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){view=v;snap();render()}});
 ['q','fcat','fdone'].forEach(i=>$(i).addEventListener('input',render));
 $('view').addEventListener('click',e=>{
+  if(view==='kru'&&kruClick(e))return;
   const dup=e.target.closest('[data-dup]');
   if(dup){e.stopPropagation();duplicate(dup.dataset.dup);return}
   const t=e.target.closest('[data-tog]');
@@ -509,9 +595,9 @@ function start(d){
         clearTimeout(tm);
         const next={};for(const doc of s.docs){next[doc.id]={...JSON.parse(JSON.stringify(doc.data())),id:doc.id}}
         // keep local unsaved edits
-        for(const id in items)if(pend[id]||busy[id])next[id]=items[id];
+        for(const id in {...items,...crews})if(pend[id]||busy[id])next[id]=items[id]||crews[id];
         if(openId&&items[openId]&&!next[openId]&&!s.metadata?.fromCache){/* deleted elsewhere */}
-        items=next;setNote(Object.keys(items).length?'Tersimpan online — bisa dibuka dari HP atau laptop mana pun lewat link ini.':'Tersimpan online — bisa dibuka dari perangkat mana pun lewat link ini.');
+        split(next);setNote(Object.keys(items).length?'Tersimpan online — bisa dibuka dari HP atau laptop mana pun lewat link ini.':'Tersimpan online — bisa dibuka dari perangkat mana pun lewat link ini.');
         render();
         if(d&&d.openId&&items[d.openId]&&!openId){openPanel(d.openId);d.openId=null}
       },err=>{clearTimeout(tm);setNote('Gagal memuat data: '+(err.message||err))});
@@ -548,7 +634,7 @@ function startSheets(d){
       const raw=JSON.stringify(j.items||[]);
       if(raw!==last||first){
         last=raw;const next={};for(const it of j.items||[])if(it&&it.id)next[it.id]=it;
-        items=next;render();
+        split(next);render();
         if(first&&d&&d.openId&&items[d.openId])openPanel(d.openId);
       }
       fails=0;first=false;
@@ -592,7 +678,7 @@ function autoUpdate(){
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
 }
 function goLocal(msg){
-  if(col)return;local=true;items=loadLocal();setNote(msg||'Data disimpan di browser ini saja.');render();
+  if(col)return;local=true;split(loadLocal());setNote(msg||'Data disimpan di browser ini saja.');render();
 }
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }

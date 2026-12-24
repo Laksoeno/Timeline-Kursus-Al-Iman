@@ -6,7 +6,7 @@ Timeline kegiatan bergaya Notion untuk mencatat **deadline** dan **materi penduk
 - **Versi claude.ai** (perlu login Claude, data terpisah): https://claude.ai/artifact/2Ho44EsPmv3Wht6RrYS3YH
 
 Fitur: tampilan daftar per tenggat, papan status (kanban), kalender bulanan; halaman detail per kegiatan
-(status, deadline + jam, prioritas, kategori, tempat/PIC, keterangan, checklist, tautan, file); pencarian; urungkan.
+(status, deadline + jam, prioritas, kategori, tempat/PIC, keterangan, checklist, tautan, file); tab **Tracking Tugas Individu** (per kru: tugas, deadline, target bulanan, centang sudah dikerjakan); pencarian; urungkan.
 
 ## Isi repositori
 - `index.html` — seluruh aplikasi.
